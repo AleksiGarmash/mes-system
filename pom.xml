@@ -92,6 +92,14 @@
             <version>3.0.3</version>
         </dependency>
 
+        <!-- Компьютерное зрение для бланков: маркеры ArUco, перспектива, выпрямление полей (ADR 0010).
+             Чистая Java, без нативных библиотек -->
+        <dependency>
+            <groupId>org.boofcv</groupId>
+            <artifactId>boofcv-core</artifactId>
+            <version>0.43.1</version>
+        </dependency>
+
         <!-- JSON для полезной нагрузки QR-кода -->
         <dependency>
             <groupId>com.fasterxml.jackson.core</groupId>
