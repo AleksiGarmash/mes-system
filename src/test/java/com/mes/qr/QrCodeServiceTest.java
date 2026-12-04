@@ -14,14 +14,27 @@ class QrCodeServiceTest {
     private final QrCodeService qrCodeService = new QrCodeService(new ObjectMapper());
 
     @Test
-    void generateThenDecode_roundTripsPayloadExactly() {
-        OrderQrPayload payload = new OrderQrPayload(UUID.randomUUID(), "ORD-2026-042", "SM-17", 3);
+    void generateThenDecode_roundTripsOrderWithoutFormId() {
+        // Этот UUID приводил к пропуску QR при первом сканировании.
+        UUID orderId = UUID.fromString("dd9da64b-7b38-4f91-7c91-34888c547aa0");
+        OrderQrPayload payload = new OrderQrPayload(orderId, "ORD-2026-042", "SM-17", 3);
 
         BufferedImage qrImage = qrCodeService.generate(payload);
-        Optional<OrderQrPayload> decoded = qrCodeService.decode(qrImage, OrderQrPayload.class);
 
-        assertTrue(decoded.isPresent());
-        assertEquals(payload, decoded.get());
+        assertEquals(Optional.of(payload), qrCodeService.decode(qrImage, OrderQrPayload.class));
+    }
+
+    @Test
+    void decode_distinguishesTwoPrintsOfTheSameOrder() {
+        UUID orderId = UUID.fromString("6e6a4d89-4709-5549-5513-3401cd5132bc");
+        // Первый QR вызывал ошибку формата при первом сканировании.
+        OrderQrPayload first = new OrderQrPayload(orderId, "ORD-2026-042", "SM-17", 3,
+                UUID.fromString("50ad813c-cbc2-47aa-7157-24a52018a4ef"));
+        OrderQrPayload second = new OrderQrPayload(orderId, "ORD-2026-042", "SM-17", 3,
+                UUID.fromString("81fd5c88-44e9-6c72-fb8d-ece56be3a185"));
+
+        assertEquals(Optional.of(first), qrCodeService.decode(qrCodeService.generatePng(first), OrderQrPayload.class));
+        assertEquals(Optional.of(second), qrCodeService.decode(qrCodeService.generatePng(second), OrderQrPayload.class));
     }
 
     @Test

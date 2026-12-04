@@ -3,19 +3,20 @@ package com.mes.qr;
 import java.util.UUID;
 
 /**
- * Полезная нагрузка QR-кода №2 ("QR задания"), печатаемого на каждом
- * экземпляре чек-листа при выдаче в цех. Кодирует, какое именно
- * производственное задание и рецептуру представляет собой этот бланк —
- * чтобы не полагаться на OCR для самого критичного поля документа.
- * <p>
- * Не путать с QR-кодом шаблона макета (когда появятся шаблоны бланков) —
- * тот кодирует раскладку полей и одинаков для всего тиража одного вида бланка,
- * этот — уникален для каждого отпечатанного листа.
+ * Полезная нагрузка QR-кода задания, печатаемого на бланке чек-листа: какое задание и рецептура
+ * на листе — чтобы не полагаться на OCR для самого критичного поля документа.
+ *
+ * @param formId напечатанный экземпляр бланка: по нему берётся сохранённая разметка (ADR 0011);
+ *               {@code null} у бланков, напечатанных до появления этого поля
  */
 public record OrderQrPayload(
         UUID orderId,
         String orderNo,
         String recipeCode,
-        Integer recipeVersion
+        Integer recipeVersion,
+        UUID formId
 ) {
+    public OrderQrPayload(UUID orderId, String orderNo, String recipeCode, Integer recipeVersion) {
+        this(orderId, orderNo, recipeCode, recipeVersion, null);
+    }
 }

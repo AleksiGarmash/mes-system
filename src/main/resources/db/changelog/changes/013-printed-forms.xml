@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+
+    <changeSet id="013-01-create-printed-forms" author="mes">
+        <comment>
+            Напечатанные бланки: разметка полей сохраняется при печати, номер бланка — в QR-коде.
+            Фото читается по той разметке, с которой лист печатали (ADR 0011).
+        </comment>
+        <createTable tableName="printed_forms">
+            <column name="id" type="UUID">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="production_order_id" type="UUID">
+                <constraints nullable="false"
+                             foreignKeyName="fk_printed_forms_order"
+                             references="production_orders(id)"/>
+            </column>
+            <column name="page_count" type="INTEGER">
+                <constraints nullable="false"/>
+            </column>
+            <column name="layout" type="TEXT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="printed_by" type="VARCHAR(255)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="printed_at" type="TIMESTAMP WITH TIME ZONE">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <createIndex tableName="printed_forms" indexName="idx_printed_forms_order">
+            <column name="production_order_id"/>
+        </createIndex>
+    </changeSet>
+
+</databaseChangeLog>

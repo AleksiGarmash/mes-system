@@ -5,7 +5,7 @@ import com.mes.dto.request.CreateOrderRequest;
 import com.mes.dto.response.BatchResponse;
 import com.mes.dto.response.OrderResponse;
 import com.mes.mapper.ProductionMapper;
-import com.mes.pdf.ChecklistPdfGenerator;
+import com.mes.service.ChecklistFormService;
 import com.mes.service.ProductionOrderService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -28,7 +28,7 @@ import java.util.UUID;
 public class ProductionOrderController {
 
     private final ProductionOrderService productionOrderService;
-    private final ChecklistPdfGenerator checklistPdfGenerator;
+    private final ChecklistFormService checklistFormService;
     private final ProductionMapper productionMapper;
 
     @Transactional
@@ -60,14 +60,15 @@ public class ProductionOrderController {
 
     /**
      * Печатный бланк чек-листа под задание: заголовок + QR-код задания + таблица
-     * компонентов рецептуры с пустыми полями под рукописное заполнение.
+     * компонентов рецептуры с полями под рукописное заполнение. POST — каждая печать
+     * регистрирует экземпляр бланка с его разметкой (ADR 0011).
      */
-    @Transactional(readOnly = true)
-    @GetMapping(value = "/{id}/checklist-pdf", produces = MediaType.APPLICATION_PDF_VALUE)
+    @Transactional
+    @PostMapping(value = "/{id}/checklist-pdf", produces = MediaType.APPLICATION_PDF_VALUE)
     @PreAuthorize("hasAnyRole('ADMIN','PLANNER','OPERATOR')")
     public ResponseEntity<byte[]> printChecklist(@PathVariable UUID id) {
         ProductionOrder order = productionOrderService.getById(id);
-        byte[] pdf = checklistPdfGenerator.generate(order);
+        byte[] pdf = checklistFormService.print(order);
 
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"checklist-" + order.getOrderNo() + ".pdf\"")

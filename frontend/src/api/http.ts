@@ -70,8 +70,8 @@ export class HttpApi implements MesApi {
     })
   }
 
-  private async blob(path: string): Promise<Blob> {
-    return (await this.request(path)).blob()
+  private async blob(path: string, init: RequestInit = {}): Promise<Blob> {
+    return (await this.request(path, init)).blob()
   }
 
   me() {
@@ -85,7 +85,8 @@ export class HttpApi implements MesApi {
     return this.json<Order>(`/api/orders/${id}`)
   }
   checklistPdf(orderId: string) {
-    return this.blob(`/api/orders/${orderId}/checklist-pdf`)
+    // POST: каждая печать регистрирует экземпляр бланка с его разметкой
+    return this.blob(`/api/orders/${orderId}/checklist-pdf`, { method: 'POST' })
   }
   createChecklist(orderId: string) {
     return this.post<Checklist>('/api/checklists', { productionOrderId: orderId })

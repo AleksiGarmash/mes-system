@@ -5,6 +5,7 @@ import com.google.zxing.*;
 import com.google.zxing.client.j2se.BufferedImageLuminanceSource;
 import com.google.zxing.common.BitMatrix;
 import com.google.zxing.common.HybridBinarizer;
+import com.google.zxing.qrcode.QRCodeReader;
 import com.google.zxing.qrcode.QRCodeWriter;
 import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel;
 import lombok.RequiredArgsConstructor;
@@ -38,6 +39,9 @@ public class QrCodeService {
 
     private static final String CHARSET = "UTF-8";
     private static final int QR_SIZE_PX = 300;
+    private static final Map<DecodeHintType, Object> DECODE_HINTS = Map.of(
+            DecodeHintType.TRY_HARDER, Boolean.TRUE,
+            DecodeHintType.CHARACTER_SET, CHARSET);
 
     private final ObjectMapper objectMapper;
 
@@ -77,22 +81,27 @@ public class QrCodeService {
      */
     public <T> Optional<T> decode(BufferedImage image, Class<T> payloadType) {
         try {
-            BinaryBitmap bitmap = new BinaryBitmap(new HybridBinarizer(new BufferedImageLuminanceSource(image)));
-
-            Map<DecodeHintType, Object> hints = new EnumMap<>(DecodeHintType.class);
-            hints.put(DecodeHintType.TRY_HARDER, Boolean.TRUE);
-            hints.put(DecodeHintType.CHARACTER_SET, CHARSET);
-
-            Result result = new MultiFormatReader().decode(bitmap, hints);
+            Result result = readQr(image);
             T payload = objectMapper.readValue(result.getText(), payloadType);
             return Optional.of(payload);
-        } catch (NotFoundException e) {
-            log.debug("QR-код на изображении не найден");
+        } catch (ReaderException e) {
+            log.debug("QR-код на изображении не удалось прочитать");
             return Optional.empty();
         } catch (Exception e) {
             log.warn("QR-код найден, но не удалось разобрать содержимое как {}: {}",
                     payloadType.getSimpleName(), e.getMessage());
             return Optional.empty();
+        }
+    }
+
+    private static Result readQr(BufferedImage image) throws ReaderException {
+        BinaryBitmap bitmap = new BinaryBitmap(new HybridBinarizer(new BufferedImageLuminanceSource(image)));
+        QRCodeReader reader = new QRCodeReader();
+        try {
+            return reader.decode(bitmap, DECODE_HINTS);
+        } catch (ReaderException e) {
+            // После поворота ZXing сканирует модули в другом направлении.
+            return reader.decode(bitmap.rotateCounterClockwise(), DECODE_HINTS);
         }
     }
 
